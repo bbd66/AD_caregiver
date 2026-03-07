@@ -174,8 +174,8 @@ https://www.githubstatus.com/
 
 #### 问题原因 (Root Causes)
 
-1. **VS Code 缓存了旧的认证令牌**
-2. **Copilot 扩展未刷新认证状态**
+1. **VS Code 缓存了旧的身份验证令牌**
+2. **Copilot 扩展未刷新身份验证状态**
 3. **多个 GitHub 账号登录冲突**
 4. **Session 存储未清理**
 5. **扩展使用了缓存的凭据**
@@ -205,7 +205,7 @@ https://www.githubstatus.com/
    - 点击左下角账户图标
    - 确认显示的是新账号名称
 
-#### 方案 2: 重置 Copilot 认证
+#### 方案 2: 重置 Copilot 身份验证
 
 ```bash
 # 打开命令面板
@@ -220,12 +220,12 @@ Ctrl+Shift+P / Cmd+Shift+P
 6. 使用新账号登录
 ```
 
-#### 方案 3: 清除 VS Code 认证缓存
+#### 方案 3: 清除 VS Code 身份验证缓存
 
 **Windows:**
 ```bash
 # 关闭所有 VS Code 窗口
-# 删除认证缓存
+# 删除身份验证缓存
 del /f /s /q "%APPDATA%\Code\User\globalStorage\github.copilot"
 del /f /s /q "%APPDATA%\Code\User\globalStorage\github.copilot-chat"
 
@@ -237,7 +237,7 @@ rmdir /s /q "%APPDATA%\Code\CachedData"
 **macOS:**
 ```bash
 # 关闭所有 VS Code 窗口
-# 删除认证缓存
+# 删除身份验证缓存
 rm -rf ~/Library/Application\ Support/Code/User/globalStorage/github.copilot
 rm -rf ~/Library/Application\ Support/Code/User/globalStorage/github.copilot-chat
 
@@ -249,7 +249,7 @@ rm -rf ~/Library/Application\ Support/Code/CachedData
 **Linux:**
 ```bash
 # 关闭所有 VS Code 窗口
-# 删除认证缓存
+# 删除身份验证缓存
 rm -rf ~/.config/Code/User/globalStorage/github.copilot
 rm -rf ~/.config/Code/User/globalStorage/github.copilot-chat
 
@@ -359,7 +359,7 @@ Ctrl+Shift+P / Cmd+Shift+P
 
 2. **定期清理缓存:**
    - 每次切换账号后，清理一次 VS Code 缓存
-   - 可以避免认证冲突
+   - 可以避免身份验证冲突
 
 3. **使用单一账号:**
    - 如非必要，避免在同一 VS Code 实例中使用多个 GitHub 账号
