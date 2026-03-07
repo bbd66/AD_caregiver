@@ -165,6 +165,235 @@ https://www.githubstatus.com/
 
 ---
 
+## GitHub Copilot 账号切换问题
+
+### ❌ 问题: 修改了 Copilot 账号但仍显示旧账号
+
+**问题描述:**
+在 VS Code 中切换了 GitHub 账号，但 Copilot 仍然使用旧账号，或者显示的仍是之前的账号信息。
+
+#### 问题原因 (Root Causes)
+
+1. **VS Code 缓存了旧的认证令牌**
+2. **Copilot 扩展未刷新认证状态**
+3. **多个 GitHub 账号登录冲突**
+4. **Session 存储未清理**
+5. **扩展使用了缓存的凭据**
+
+---
+
+### ✅ 解决方案 (Solutions)
+
+#### 方案 1: 完全登出并重新登录 (推荐)
+
+1. **登出所有 GitHub 账号:**
+   ```
+   Ctrl+Shift+P / Cmd+Shift+P
+   输入: "Accounts: Sign Out of All Accounts"
+   确认登出
+   ```
+
+2. **重启 VS Code** (完全关闭所有窗口)
+
+3. **重新登录:**
+   - 点击左下角账户图标
+   - 选择 "Sign in with GitHub to use GitHub Copilot"
+   - 使用新账号登录
+   - 完成浏览器中的授权
+
+4. **验证账号:**
+   - 点击左下角账户图标
+   - 确认显示的是新账号名称
+
+#### 方案 2: 重置 Copilot 认证
+
+```bash
+# 打开命令面板
+Ctrl+Shift+P / Cmd+Shift+P
+
+# 执行以下命令：
+1. 输入: "GitHub Copilot: Sign Out"
+2. 等待登出完成
+3. 输入: "Developer: Reload Window"
+4. 窗口重新加载后
+5. 输入: "GitHub Copilot: Sign In"
+6. 使用新账号登录
+```
+
+#### 方案 3: 清除 VS Code 认证缓存
+
+**Windows:**
+```bash
+# 关闭所有 VS Code 窗口
+# 删除认证缓存
+del /f /s /q "%APPDATA%\Code\User\globalStorage\github.copilot"
+del /f /s /q "%APPDATA%\Code\User\globalStorage\github.copilot-chat"
+
+# 删除所有缓存
+rmdir /s /q "%APPDATA%\Code\Cache"
+rmdir /s /q "%APPDATA%\Code\CachedData"
+```
+
+**macOS:**
+```bash
+# 关闭所有 VS Code 窗口
+# 删除认证缓存
+rm -rf ~/Library/Application\ Support/Code/User/globalStorage/github.copilot
+rm -rf ~/Library/Application\ Support/Code/User/globalStorage/github.copilot-chat
+
+# 删除所有缓存
+rm -rf ~/Library/Application\ Support/Code/Cache
+rm -rf ~/Library/Application\ Support/Code/CachedData
+```
+
+**Linux:**
+```bash
+# 关闭所有 VS Code 窗口
+# 删除认证缓存
+rm -rf ~/.config/Code/User/globalStorage/github.copilot
+rm -rf ~/.config/Code/User/globalStorage/github.copilot-chat
+
+# 删除所有缓存
+rm -rf ~/.config/Code/Cache
+rm -rf ~/.config/Code/CachedData
+```
+
+删除后，重新启动 VS Code 并登录新账号。
+
+#### 方案 4: 使用 VS Code 命令清除会话
+
+```bash
+# 打开命令面板
+Ctrl+Shift+P / Cmd+Shift+P
+
+# 依次执行：
+1. "Developer: Clear Editor History"
+2. "Developer: Reload Window"
+```
+
+#### 方案 5: 检查 GitHub 账号绑定
+
+1. 访问 https://github.com/settings/applications
+2. 找到 "GitHub Copilot" 和 "Visual Studio Code"
+3. 点击 "Revoke" 撤销旧授权
+4. 返回 VS Code 重新授权新账号
+
+#### 方案 6: 完全重装 Copilot 扩展
+
+1. **卸载扩展:**
+   - 打开扩展面板 (`Ctrl+Shift+X`)
+   - 找到 "GitHub Copilot" 和 "GitHub Copilot Chat"
+   - 右键 → "Uninstall"
+
+2. **清理残留数据:**
+   - 按照方案 3 清除缓存
+   - 重启 VS Code
+
+3. **重新安装:**
+   - 安装 "GitHub Copilot"
+   - 安装 "GitHub Copilot Chat"
+   - 使用新账号登录
+
+4. **验证安装:**
+   ```
+   Ctrl+Shift+P / Cmd+Shift+P
+   输入: "GitHub Copilot: Sign In"
+   ```
+
+#### 方案 7: 检查多账号冲突
+
+如果您同时登录了多个 GitHub 账号：
+
+1. **查看已登录账号:**
+   - 点击左下角账户图标
+   - 查看 "Account" 部分列出的所有账号
+
+2. **移除不需要的账号:**
+   - 点击账号旁的 "Sign Out"
+   - 只保留要使用的账号
+
+3. **设置 Copilot 使用的账号:**
+   ```
+   Ctrl+Shift+P / Cmd+Shift+P
+   输入: "GitHub Copilot: Select Account"
+   选择正确的账号
+   ```
+
+---
+
+### 🔍 验证账号切换成功
+
+完成上述步骤后，验证账号是否切换成功：
+
+#### 步骤 1: 检查 VS Code 账号
+- 点击左下角账户图标
+- 确认显示的是新账号名称和头像
+
+#### 步骤 2: 检查 Copilot 状态
+```
+Ctrl+Shift+P / Cmd+Shift+P
+输入: "GitHub Copilot: Check Status"
+```
+查看输出中显示的用户信息是否为新账号。
+
+#### 步骤 3: 测试 Copilot 功能
+1. 创建一个新文件（如 `test.py`）
+2. 输入注释：`# function to calculate sum of two numbers`
+3. 按 Enter，查看 Copilot 是否提供建议
+4. 如果正常工作，说明账号切换成功
+
+#### 步骤 4: 检查订阅状态
+- 访问 https://github.com/settings/copilot
+- 使用新账号登录
+- 确认显示的是您的新账号，且订阅状态正常
+
+---
+
+### 💡 最佳实践
+
+为避免将来出现账号切换问题：
+
+1. **切换账号前先登出:**
+   - 不要直接在已登录状态下切换账号
+   - 先完全登出，再登录新账号
+
+2. **定期清理缓存:**
+   - 每次切换账号后，清理一次 VS Code 缓存
+   - 可以避免认证冲突
+
+3. **使用单一账号:**
+   - 如非必要，避免在同一 VS Code 实例中使用多个 GitHub 账号
+   - 可以使用不同的 VS Code 配置文件（Profiles）隔离账号
+
+4. **完全重启:**
+   - 切换账号后，完全关闭所有 VS Code 窗口
+   - 等待几秒后再重新打开
+
+---
+
+### ⚠️ 特殊情况
+
+#### 企业账号 vs 个人账号
+
+如果您在企业账号和个人账号之间切换：
+
+1. **企业账号可能有特殊策略:**
+   - 某些企业配置可能会持久化
+   - 联系 IT 管理员确认策略设置
+
+2. **订阅类型不同:**
+   - 确认新账号有 Copilot 访问权限
+   - 企业账号需要组织管理员授权
+
+3. **使用 VS Code Profiles:**
+   ```
+   Ctrl+Shift+P / Cmd+Shift+P
+   输入: "Preferences: Create Profile"
+   为不同账号创建独立的配置文件
+   ```
+
+---
+
 ## 其他常见问题 (Other Common Issues)
 
 ### 后端问题 (Backend Issues)
