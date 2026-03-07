@@ -124,7 +124,19 @@ npm run dev:h5
 
 如果您在使用 VS Code 或 GitHub Copilot 时遇到问题，请参阅 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)。
 
+**常见问题快速链接:**
+- [GitHub Copilot Chat 加载超时](TROUBLESHOOTING.md#github-copilot-chat-问题)
+- [切换 Copilot 账号后仍显示旧账号](TROUBLESHOOTING.md#github-copilot-账号切换问题)
+- [数据库连接失败](TROUBLESHOOTING.md#数据库连接失败)
+- [npm 安装缓慢](TROUBLESHOOTING.md#npm-安装缓慢)
+
 If you encounter issues with VS Code or GitHub Copilot, please refer to [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+**Quick links to common issues:**
+- [GitHub Copilot Chat timeout](TROUBLESHOOTING.md#github-copilot-chat-问题)
+- [Copilot account not switching](TROUBLESHOOTING.md#github-copilot-账号切换问题)
+- [Database connection failed](TROUBLESHOOTING.md#数据库连接失败)
+- [npm install slow](TROUBLESHOOTING.md#npm-安装缓慢)
 
 ## API 文档 (API Documentation)
 
