@@ -2,7 +2,7 @@
 
 > A digital human that does more than speak: it remembers, understands, and stays with the user.
 
-![Python](https://img.shields.io/badge/Python-3.x-1f6feb?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.8.2-1f6feb?style=for-the-badge)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-16a085?style=for-the-badge)
 ![MySQL](https://img.shields.io/badge/MySQL-Data-0b7285?style=for-the-badge)
 ![DeepSeek](https://img.shields.io/badge/DeepSeek-LLM-ff6b35?style=for-the-badge)
