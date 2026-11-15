@@ -23,6 +23,15 @@ One-line flow:
 
 ## Core Capability Matrix
 
+### New: Care Record and Family Collaboration
+- Text or browser speech input for daily care observations
+- DeepSeek converts raw notes into an editable structured draft
+- Human confirmation before a record or generated task is persisted
+- Shared tasks with assignee, deadline, priority, and status
+- Daily or weekly handoff summaries from confirmed records only
+- Knowledge-base Q&A with source markers and an explicit no-evidence refusal
+- Separate SQLite storage so the new MVP can run without migrating the legacy MySQL database
+
 ### 1) Full Digital Human Lifecycle
 - Create and manage digital human profiles with name, description, gender, age, avatar, and training audio
 - Pagination, search, detail query, update, and delete
@@ -88,6 +97,39 @@ Global prefix: `/api/v1`
   - Image and multi-type audio upload endpoints
 - `/documents`
   - `GET /user/{user_id}` fetch user documents
+- `/care`
+  - `POST /records/draft` use DeepSeek to create an editable draft
+  - `POST /records/confirm` save a human-confirmed record and its tasks
+  - `GET /records` list confirmed care records
+  - `GET/PATCH /tasks` coordinate family tasks
+  - `POST /summaries` generate a daily or weekly handoff summary
+  - `POST/GET /sources` manage reviewed team knowledge
+  - `POST /ask` answer only from stored sources and return citations
+
+Browser demo: `http://127.0.0.1:8000/care`
+
+## Quick Start on Windows
+
+```powershell
+./scripts/setup.ps1
+```
+
+Copying happens automatically on first setup. Open `app_latest/.env` and fill:
+
+```dotenv
+DEEPSEEK_API_KEY=your_deepseek_token_here
+```
+
+Then start the app:
+
+```powershell
+./scripts/start.ps1
+```
+
+Open `http://127.0.0.1:8000/care` for the care-assistant demo or
+`http://127.0.0.1:8000/docs` for the API documentation. The legacy voice-clone
+feature still uses SiliconFlow, so fill `TTS_API_KEY` only when that feature is
+needed. Never commit `app_latest/.env`.
 
 ---
 

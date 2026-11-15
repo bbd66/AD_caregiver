@@ -1,0 +1,13 @@
+.env
+app_latest/.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+.venv/
+app_latest/data/*.db
+app_latest/data/*.db-*
+.coverage
+htmlcov/
+.idea/
+.vscode/

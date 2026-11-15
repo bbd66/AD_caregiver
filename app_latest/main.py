@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, RedirectResponse
 import uvicorn
 import logging
 import pymysql
@@ -13,6 +14,7 @@ from middleware.logging import logging_middleware
 from db.db_digital_manage import DatabaseManager
 from services.register_service import RegisterService
 from services.login_service import LoginService
+from db.care_store import care_store
 
 # Configure logging
 logging.basicConfig(
@@ -22,6 +24,7 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger("main")
+BASE_DIR = Path(__file__).resolve().parent
 
 # Ensure database exists
 def ensure_database_exists():
@@ -64,7 +67,7 @@ def ensure_static_dirs():
     ]
     
     for dir_path in static_dirs:
-        Path(dir_path).mkdir(parents=True, exist_ok=True)
+        (BASE_DIR / dir_path).mkdir(parents=True, exist_ok=True)
         logger.info(f"Ensured directory exists: {dir_path}")
 
 app = FastAPI(
@@ -88,7 +91,7 @@ app.add_middleware(
 app.middleware("http")(logging_middleware)
 
 # Mount static files directory
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 # Initialize DatabaseManager
 db_manager = DatabaseManager(
@@ -107,21 +110,35 @@ login_service = LoginService(db_manager)
 # Include routers
 app.include_router(api_router)
 
+@app.get("/", include_in_schema=False)
+async def root_redirect():
+    return RedirectResponse(url="/care")
+
+@app.get("/care", include_in_schema=False)
+async def care_demo():
+    return FileResponse(str(BASE_DIR / "static" / "care" / "index.html"))
+
 @app.on_event("startup")
 async def startup_db_client():
     """Ensure database exists and static directories are created when the application starts"""
-    logger.info("Checking database...")
-    ensure_database_exists()
     logger.info("Checking static directories...")
     ensure_static_dirs()
-    logger.info("Connecting to database...")
-    db_manager.connect()  # Connect to the database on startup
+    care_store.initialize()
+    logger.info("Care assistant SQLite database initialized at %s", care_store.database_path)
+    if settings.LEGACY_MYSQL_ENABLED:
+        logger.info("Checking legacy MySQL database...")
+        ensure_database_exists()
+        logger.info("Connecting to legacy MySQL database...")
+        db_manager.connect()
+    else:
+        logger.info("Legacy MySQL startup disabled; care-assistant demo remains available")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
     """Close database connection when the application shuts down"""
-    logger.info("Closing database connection...")
-    db_manager.disconnect()
+    if settings.LEGACY_MYSQL_ENABLED:
+        logger.info("Closing legacy MySQL database connection...")
+        db_manager.disconnect()
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

@@ -180,8 +180,8 @@ class VoiceService:
             db_manager.save_chat_to_database(text_res, id)  # 把记录存入库中
 
             client = AsyncOpenAI(
-                api_key="sk-swldhdfbzrwtesarrhxwbovcivpzezfshaxvcxrtwvdzylss",
-                base_url="https://api.siliconflow.cn/v1"
+                api_key=settings.TTS_API_KEY,
+                base_url=settings.TTS_BASE_URL
             )
 
             try:

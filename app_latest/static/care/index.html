@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>伴护计划</title>
+  <style>
+    :root { --ink:#17324d; --blue:#3478c5; --pale:#eef6ff; --line:#d8e4f0; --warn:#fff3cd; --ok:#e7f7ed; --danger:#a33; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,"Microsoft YaHei",Arial,sans-serif; color:#203040; background:#f6f9fc; }
+    header { background:linear-gradient(120deg,#153a5f,#3478c5); color:white; padding:28px max(24px,calc((100vw - 1180px)/2)); }
+    header h1 { margin:0 0 8px; font-size:30px; }
+    header p { margin:0; max-width:850px; opacity:.9; line-height:1.7; }
+    nav { display:flex; gap:8px; flex-wrap:wrap; max-width:1180px; margin:18px auto 0; padding:0 20px; }
+    nav button { border:1px solid var(--line); background:white; color:var(--ink); padding:10px 16px; border-radius:999px; cursor:pointer; }
+    nav button.active { color:white; background:var(--blue); border-color:var(--blue); }
+    main { max-width:1180px; margin:18px auto 60px; padding:0 20px; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card { background:white; border:1px solid var(--line); border-radius:15px; padding:20px; box-shadow:0 5px 20px rgba(23,50,77,.06); }
+    h2,h3 { color:var(--ink); margin-top:0; }
+    label { display:block; font-weight:700; margin:12px 0 6px; }
+    input,textarea,select { width:100%; border:1px solid #b9cbdc; border-radius:9px; padding:10px 12px; font:inherit; background:white; }
+    textarea { min-height:130px; resize:vertical; line-height:1.6; }
+    button.primary { background:var(--blue); color:white; border:0; border-radius:9px; padding:11px 18px; cursor:pointer; font-weight:700; }
+    button.secondary { background:white; color:var(--blue); border:1px solid var(--blue); border-radius:9px; padding:10px 15px; cursor:pointer; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+    .notice { padding:12px 14px; border-radius:9px; background:var(--warn); margin:12px 0; line-height:1.55; }
+    .status { padding:10px 14px; border-radius:9px; margin-bottom:16px; background:var(--pale); }
+    .status.ok { background:var(--ok); }
+    .error { color:var(--danger); white-space:pre-wrap; }
+    .hidden { display:none; }
+    .item { border:1px solid var(--line); border-radius:10px; padding:12px; margin:9px 0; background:#fbfdff; }
+    .item small { color:#60758a; }
+    .task { display:grid; grid-template-columns:1fr 130px 150px; gap:10px; align-items:center; }
+    .source { border-left:4px solid var(--blue); padding:10px 14px; margin:10px 0; background:var(--pale); }
+    pre { white-space:pre-wrap; word-break:break-word; background:#f7f9fb; padding:14px; border-radius:9px; line-height:1.65; }
+    @media(max-width:800px){ .grid{grid-template-columns:1fr}.task{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>伴护计划</h1>
+    <p>面向阿尔茨海默病家庭照护者的 AI 照护记录与任务协同助手。所有 AI 整理结果须经照护者确认，本系统不负责诊断、开药或替代医生判断。</p>
+  </header>
+  <nav id="tabs">
+    <button class="active" data-panel="record">照护记录</button>
+    <button data-panel="tasks">待办协同</button>
+    <button data-panel="summary">交接摘要</button>
+    <button data-panel="knowledge">资料问答</button>
+  </nav>
+  <main>
+    <div id="apiStatus" class="status">正在检查服务配置……</div>
+
+    <section id="record" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>1. 文字或语音记录</h2>
+          <label>照护对象</label><input id="recipient" value="奶奶">
+          <label>照护情况</label><textarea id="rawText" placeholder="例如：今天上午奶奶吃了半碗粥，下午三点提醒她喝水。她今天没有跌倒，只是走路有点慢。"></textarea>
+          <div class="actions">
+            <button id="voiceBtn" class="secondary">浏览器语音输入</button>
+            <button id="draftBtn" class="primary">AI 整理为草稿</button>
+          </div>
+          <p id="recordError" class="error"></p>
+        </div>
+        <div class="card">
+          <h2>2. 人工确认后保存</h2>
+          <div id="draftEmpty" class="notice">先在左侧录入一条照护情况。AI 结果不会自动入库。</div>
+          <div id="draftEditor" class="hidden">
+            <label>事件发生时间</label><input id="occurredAt" type="datetime-local">
+            <label>事件（JSON，可编辑）</label><textarea id="events"></textarea>
+            <label>观察项（JSON，可编辑）</label><textarea id="observations"></textarea>
+            <label>待办（JSON，可编辑）</label><textarea id="taskDrafts"></textarea>
+            <label>交接备注</label><textarea id="handoff"></textarea>
+            <label>确认人</label><input id="confirmedBy" value="照护者">
+            <div class="actions"><button id="confirmBtn" class="primary">确认并保存</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px"><h2>已确认记录</h2><div id="recordsList">暂无记录</div></div>
+    </section>
+
+    <section id="tasks" class="panel">
+      <div class="card"><h2>家庭待办协同</h2><p>可更新负责人和状态。待办来自已经人工确认的照护记录。</p><div id="tasksList">暂无待办</div></div>
+    </section>
+
+    <section id="summary" class="panel">
+      <div class="card">
+        <h2>日/周交接摘要</h2>
+        <label>摘要周期</label><select id="period"><option value="day">过去 24 小时</option><option value="week">过去 7 天</option></select>
+        <div class="actions"><button id="summaryBtn" class="primary">生成交接摘要</button></div>
+        <p id="summaryError" class="error"></p><pre id="summaryText">尚未生成</pre>
+      </div>
+    </section>
+
+    <section id="knowledge" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>添加团队资料</h2>
+          <label>资料标题</label><input id="sourceTitle" placeholder="例如：照护记录填写说明">
+          <label>来源说明</label><input id="sourceRef" value="团队整理资料">
+          <label>资料内容</label><textarea id="sourceContent" placeholder="粘贴经过审核的照护资料、操作说明或常见问题。"></textarea>
+          <div class="actions"><button id="sourceBtn" class="primary">保存资料</button></div>
+          <div id="sourcesList"></div>
+        </div>
+        <div class="card">
+          <h2>基于资料回答</h2>
+          <label>问题</label><textarea id="question" placeholder="例如：怎样补充一条照护记录？"></textarea>
+          <div class="actions"><button id="askBtn" class="primary">提问</button></div>
+          <p id="askError" class="error"></p><pre id="answer">尚未提问</pre><div id="citations"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const API='/api/v1/care'; let draft=null;
+    const $=id=>document.getElementById(id);
+    async function request(path, options={}){
+      const res=await fetch(API+path,{headers:{'Content-Type':'application/json',...(options.headers||{})},...options});
+      if(!res.ok){let data={};try{data=await res.json()}catch{};throw new Error(data.detail||`请求失败 (${res.status})`)}
+      return res.json();
+    }
+    function setBusy(button,busy){button.disabled=busy;button.dataset.old ||= button.textContent;button.textContent=busy?'处理中……':button.dataset.old}
+    function localValue(iso){const d=new Date(iso);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}
+    function isoOrNull(v){return v?new Date(v).toISOString():null}
+    $('tabs').onclick=e=>{if(!e.target.dataset.panel)return;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===e.target));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===e.target.dataset.panel));if(e.target.dataset.panel==='tasks')loadTasks();if(e.target.dataset.panel==='knowledge')loadSources()};
+    async function status(){try{const s=await request('/status');$('apiStatus').className='status '+(s.deepseek_configured?'ok':'');$('apiStatus').textContent=s.deepseek_configured?'DeepSeek 已配置，可以使用 AI 整理、摘要和问答。':'尚未填写 DeepSeek Token。请复制 app_latest/.env.example 为 app_latest/.env，并填写 DEEPSEEK_API_KEY。';}catch(e){$('apiStatus').textContent=e.message}}
+    $('draftBtn').onclick=async()=>{const b=$('draftBtn');$('recordError').textContent='';setBusy(b,true);try{draft=await request('/records/draft',{method:'POST',body:JSON.stringify({user_id:1,care_recipient:$('recipient').value,raw_text:$('rawText').value})});$('draftEmpty').classList.add('hidden');$('draftEditor').classList.remove('hidden');$('occurredAt').value=localValue(draft.occurred_at);$('events').value=JSON.stringify(draft.events,null,2);$('observations').value=JSON.stringify(draft.observations,null,2);$('taskDrafts').value=JSON.stringify(draft.tasks,null,2);$('handoff').value=draft.handoff_note;}catch(e){$('recordError').textContent=e.message}finally{setBusy(b,false)}};
+    $('confirmBtn').onclick=async()=>{const b=$('confirmBtn');setBusy(b,true);try{const payload={...draft,occurred_at:new Date($('occurredAt').value).toISOString(),events:JSON.parse($('events').value),observations:JSON.parse($('observations').value),tasks:JSON.parse($('taskDrafts').value),handoff_note:$('handoff').value,confirmed_by:$('confirmedBy').value};await request('/records/confirm',{method:'POST',body:JSON.stringify(payload)});draft=null;$('draftEditor').classList.add('hidden');$('draftEmpty').classList.remove('hidden');$('rawText').value='';await loadRecords();alert('已保存确认记录');}catch(e){alert(e.message)}finally{setBusy(b,false)}};
+    async function loadRecords(){const list=await request('/records?user_id=1');$('recordsList').innerHTML=list.length?list.map(r=>`<div class="item"><strong>${new Date(r.occurred_at).toLocaleString()} · ${r.care_recipient}</strong><p>${r.events.map(x=>x.description).join('；')||r.raw_text}</p><small>确认人：${r.confirmed_by}｜交接：${r.handoff_note||'无'}</small></div>`).join(''):'暂无记录'}
+    async function loadTasks(){const list=await request('/tasks?user_id=1');$('tasksList').innerHTML=list.length?list.map(t=>`<div class="item task"><div><strong>${t.title}</strong><br><small>截止：${t.due_at?new Date(t.due_at).toLocaleString():'未设置'}｜优先级：${t.priority}</small></div><input data-assignee="${t.id}" value="${t.assignee||''}" placeholder="负责人"><select data-status="${t.id}">${['待办','进行中','已完成','已取消'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></div>`).join(''):'暂无待办';document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>updateTask(el.dataset.status,{status:el.value}));document.querySelectorAll('[data-assignee]').forEach(el=>el.onchange=()=>updateTask(el.dataset.assignee,{assignee:el.value}))}
+    async function updateTask(id,payload){try{await request(`/tasks/${id}`,{method:'PATCH',body:JSON.stringify(payload)});loadTasks()}catch(e){alert(e.message)}}
+    $('summaryBtn').onclick=async()=>{const b=$('summaryBtn');$('summaryError').textContent='';setBusy(b,true);try{const r=await request('/summaries',{method:'POST',body:JSON.stringify({user_id:1,period:$('period').value})});$('summaryText').textContent=`${r.summary}\n\n${r.disclaimer}\n记录数：${r.record_count}，未完成待办：${r.open_task_count}`;}catch(e){$('summaryError').textContent=e.message}finally{setBusy(b,false)}};
+    $('sourceBtn').onclick=async()=>{const b=$('sourceBtn');setBusy(b,true);try{await request('/sources',{method:'POST',body:JSON.stringify({user_id:1,title:$('sourceTitle').value,source_ref:$('sourceRef').value,content:$('sourceContent').value})});$('sourceTitle').value='';$('sourceContent').value='';loadSources()}catch(e){alert(e.message)}finally{setBusy(b,false)}};
+    async function loadSources(){const list=await request('/sources?user_id=1');$('sourcesList').innerHTML=list.map(s=>`<div class="source"><strong>${s.title}</strong><br><small>${s.source_ref}</small></div>`).join('')}
+    $('askBtn').onclick=async()=>{const b=$('askBtn');$('askError').textContent='';setBusy(b,true);try{const r=await request('/ask',{method:'POST',body:JSON.stringify({user_id:1,question:$('question').value})});$('answer').textContent=r.answer+'\n\n'+r.disclaimer;$('citations').innerHTML=r.citations.map(c=>`<div class="source"><strong>[${c.marker}] ${c.title}</strong><br><small>${c.source_ref}</small><p>${c.excerpt}</p></div>`).join('');}catch(e){$('askError').textContent=e.message}finally{setBusy(b,false)}};
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){const rec=new SpeechRecognition();rec.lang='zh-CN';rec.interimResults=false;rec.onresult=e=>{$('rawText').value+=( $('rawText').value?' ':'')+e.results[0][0].transcript};rec.onerror=e=>{$('recordError').textContent='语音识别失败：'+e.error};$('voiceBtn').onclick=()=>rec.start()}else{$('voiceBtn').disabled=true;$('voiceBtn').textContent='浏览器不支持语音输入'}
+    status();loadRecords();
+  </script>
+</body>
+</html>

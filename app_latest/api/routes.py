@@ -1,10 +1,16 @@
 from fastapi import APIRouter
-from api.v1 import voice, deepseek, digital_manage, file_upload, register_api, login_api,document  # 导入新的路由
+from api.v1 import care, voice, deepseek, digital_manage, file_upload, register_api, login_api,document  # 导入新的路由
 
 api_router = APIRouter()  # Global router
 
 # API version 1 router
 v1_router = APIRouter(prefix="/v1")
+
+v1_router.include_router(
+    care.router,
+    prefix="/care",
+    tags=["Care Records and Collaboration"]
+)
 
 v1_router.include_router(
     voice.router, 

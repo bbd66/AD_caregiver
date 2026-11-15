@@ -19,17 +19,18 @@ import queue
 import vosk
 import sounddevice as sd
 import numpy as np
+from core.config import settings
 
 # 默认用户配置
 DEFAULT_USER_ID = 1  # 使用ID为1的用户
 
 # DeepSeek API 配置
-DEEPSEEK_API_KEY = "sk-7d54d72c0a314c45ae838b4ea422d152"
-DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
+DEEPSEEK_API_KEY = settings.DEEPSEEK_API_KEY
+DEEPSEEK_API_URL = settings.DEEPSEEK_API_URL
 
 # 语音合成 API 配置
-TTS_API_KEY = "sk-swldhdfbzrwtesarrhxwbovcivpzezfshaxvcxrtwvdzylss"
-TTS_BASE_URL = "https://api.siliconflow.cn/v1"
+TTS_API_KEY = settings.TTS_API_KEY
+TTS_BASE_URL = settings.TTS_BASE_URL
 
 # 初始化pygame的音频系统
 pygame.mixer.init()

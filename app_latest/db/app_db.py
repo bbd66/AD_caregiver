@@ -70,9 +70,15 @@ class AudioFile(Base):
     digital_human_id = Column(Integer, ForeignKey('digital_human.id'))
     digital_human = relationship("DigitalHuman", back_populates="audio_files")
 
-# 创建会话工厂
-engine_url = settings.DATABASE_URI
-Session = sessionmaker(bind=create_engine(engine_url))
+_session_factory = None
+
+
+def get_session_factory():
+    """Create the legacy MySQL engine only when a legacy endpoint needs it."""
+    global _session_factory
+    if _session_factory is None:
+        _session_factory = sessionmaker(bind=create_engine(settings.DATABASE_URI))
+    return _session_factory
 
 class DatabaseManager:
     def __init__(self, host=settings.DB_HOST, user=settings.DB_USER, password=settings.DB_PASSWORD, 
@@ -758,7 +764,7 @@ class DatabaseManager:
         Returns:
             Dict: 包含操作结果的字典
         """
-        session = Session()
+        session = get_session_factory()()
         try:
             # 获取数字人信息
             digital_human = session.query(DigitalHuman).get(digital_human_id)
@@ -807,7 +813,7 @@ class DatabaseManager:
         Returns:
             List[Dict]: 文档列表
         """
-        session = Session()
+        session = get_session_factory()()
         try:
             documents = session.query(Document).filter_by(digital_human_id=digital_human_id).all()
             return [{
@@ -830,7 +836,7 @@ class DatabaseManager:
         Returns:
             Dict: 包含操作结果的字典
         """
-        session = Session()
+        session = get_session_factory()()
         try:
             audio = AudioFile(
                 filename=filename,
@@ -848,7 +854,7 @@ class DatabaseManager:
 
     def get_user_by_username(self, username: str) -> Optional[User]:
         """根据用户名查询用户"""
-        session = Session()
+        session = get_session_factory()()
         try:
             return session.query(User).filter(User.username == username).first()
         finally:
@@ -856,7 +862,7 @@ class DatabaseManager:
 
     def get_user_by_email(self, email: str) -> Optional[User]:
         """根据邮箱查询用户"""
-        session = Session()
+        session = get_session_factory()()
         try:
             return session.query(User).filter(User.email == email).first()
         finally:
@@ -864,7 +870,7 @@ class DatabaseManager:
 
     def get_user_by_phone(self, phone: str) -> Optional[User]:
         """根据手机号查询用户"""
-        session = Session()
+        session = get_session_factory()()
         try:
             return session.query(User).filter(User.phone == phone).first()
         finally:
@@ -872,7 +878,7 @@ class DatabaseManager:
 
     def add_user(self, user_data: Dict[str, Any]) -> Optional[int]:
         """添加新用户"""
-        session = Session()
+        session = get_session_factory()()
         try:
             # 检查用户名是否已存在
             if self.get_user_by_username(user_data['username']):

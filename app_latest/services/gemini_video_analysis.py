@@ -19,13 +19,10 @@ from dotenv import load_dotenv
 # 加载 .env 文件
 load_dotenv()
 
-# 配置API密钥
-# GOOGLE_API_KEY = os.getenv('GOOGLE_API_KEY')
-#if not GOOGLE_API_KEY:
-#    raise ValueError("请在 .env 文件中设置 GOOGLE_API_KEY")
-
-# #或直接输入GOOGLE_API_KEY
-GOOGLE_API_KEY = 'AIzaSyAtFu4VazVTKeP4ltV-9sOeP8MdER77f78'  #输入你的Gemini API Key
+# 配置 API 密钥。真实密钥只能写入本地 .env，禁止提交到仓库。
+GOOGLE_API_KEY = os.getenv('GOOGLE_API_KEY', '').strip()
+if not GOOGLE_API_KEY:
+    raise ValueError("请在 app_latest/.env 文件中设置 GOOGLE_API_KEY")
 
 genai.configure(api_key=GOOGLE_API_KEY)
 

@@ -1,6 +1,6 @@
-import os
 import secrets
-from typing import Any, Dict, List, Optional, Union
+from pathlib import Path
+from typing import List, Union
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
@@ -21,30 +21,38 @@ class Settings(BaseSettings):
     # ==================== #
     #   Voice Service Config  #
     # ==================== #
-    TTS_API_KEY: str = "sk-swldhdfbzrwtesarrhxwbovcivpzezfshaxvcxrtwvdzylss"
+    TTS_API_KEY: str = ""
     TTS_BASE_URL: str = "https://api.siliconflow.cn/v1"
 
     # ==================== #
     #  Chat Engine Config   #
     # ==================== #
-    DEEPSEEK_API_KEY: str = "sk-7d54d72c0a314c45ae838b4ea422d152"   
+    DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_API_URL: str = "https://api.deepseek.com/v1/chat/completions"
+    DEEPSEEK_MODEL: str = "deepseek-chat"
+    DEEPSEEK_TIMEOUT_SECONDS: float = 45.0
 
     # ==================== #
     #    Database Config    #
     # ==================== #
-    DATABASE_URI: str = "mysql+pymysql://root:Hh000412@localhost/app_db"
+    DATABASE_URI: str = "mysql+pymysql://root:password@localhost/app_db"
     DB_HOST: str = "localhost"
     DB_USER: str = "root"
-    DB_PASSWORD: str = "Hh000412"
+    DB_PASSWORD: str = "password"
     DB_NAME: str = "app_db"
     DB_PORT: int = 3306
     DB_CHARSET: str = "utf8mb4"
+    LEGACY_MYSQL_ENABLED: bool = False
 
     # ==================== #
     #      CORS Config      #
     # ==================== #
     BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:5173"]
+
+    # The new care-assistant module uses an isolated SQLite database so it can
+    # be demonstrated without changing or requiring the legacy MySQL schema.
+    CARE_DATABASE_PATH: str = str(Path(__file__).resolve().parents[1] / "data" / "care_assistant.db")
+    CARE_MAX_SOURCE_CHARS: int = 50000
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> Union[List[str], str]:
@@ -56,7 +64,7 @@ class Settings(BaseSettings):
 
     model_config = {
         "case_sensitive": True,
-        "env_file": ".env",
+        "env_file": str(Path(__file__).resolve().parents[1] / ".env"),
         "env_file_encoding": "utf-8"
     }
 
