@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     DEEPSEEK_API_URL: str = "https://api.deepseek.com/v1/chat/completions"
     DEEPSEEK_MODEL: str = "deepseek-chat"
     DEEPSEEK_TIMEOUT_SECONDS: float = 45.0
+    GOOGLE_API_KEY: str = ""
 
     # ==================== #
     #    Database Config    #

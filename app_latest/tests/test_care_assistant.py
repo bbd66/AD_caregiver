@@ -2,7 +2,7 @@ import asyncio
 from datetime import datetime
 
 from db.care_store import CareStore
-from schemas.care import CareRecordDraftRequest, KnowledgeQuestionRequest
+from schemas.care import CareRecordDraftRequest, CompanionChatRequest, KnowledgeQuestionRequest
 from services.care_assistant import CareAssistantService
 
 
@@ -25,6 +25,15 @@ class FakeLlm:
 
     async def complete(self, messages, **kwargs):
         return "应记录时间和后续待办。[S1]"
+
+
+class RecordingLlm:
+    def __init__(self):
+        self.messages = []
+
+    async def complete(self, messages, **kwargs):
+        self.messages = messages
+        return "我在这里陪着你。我们可以慢慢聊。"
 
 
 def test_knowledge_answer_refuses_when_no_source_matches(tmp_path):
@@ -76,3 +85,24 @@ def test_grounded_answer_returns_source_marker(tmp_path):
     )
     assert answer.grounded is True
     assert answer.citations[0].marker == "S1"
+
+
+def test_companion_chat_keeps_history_and_medical_boundary(tmp_path):
+    store = CareStore(str(tmp_path / "care.db"))
+    store.initialize()
+    llm = RecordingLlm()
+    service = CareAssistantService(store=store, llm=llm)
+    response = asyncio.run(
+        service.companion_chat(
+            CompanionChatRequest(
+                digital_human_name="小伴",
+                persona="温和、耐心的家庭陪伴者",
+                user_input="今天有点累",
+                history=[{"role": "user", "content": "你叫什么？"}, {"role": "assistant", "content": "我叫小伴。"}],
+            )
+        )
+    )
+    assert response.digital_human_name == "小伴"
+    assert response.reply
+    assert llm.messages[-1]["content"] == "今天有点累"
+    assert "不得诊断疾病" in llm.messages[0]["content"]

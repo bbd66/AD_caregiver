@@ -108,6 +108,12 @@ Global prefix: `/api/v1`
 
 Browser demo: `http://127.0.0.1:8000/care`
 
+The browser demo also includes a digital-human companion tab. It supports
+multi-turn DeepSeek chat, browser speech input, and browser text-to-speech
+without requiring the legacy Tkinter client, MySQL, SiliconFlow, or voice
+cloning. Voice input and reply reading use browser capabilities and do not
+require another API key.
+
 ## Quick Start on Windows
 
 ```powershell
@@ -127,9 +133,9 @@ Then start the app:
 ```
 
 Open `http://127.0.0.1:8000/care` for the care-assistant demo or
-`http://127.0.0.1:8000/docs` for the API documentation. The legacy voice-clone
-feature still uses SiliconFlow, so fill `TTS_API_KEY` only when that feature is
-needed. Never commit `app_latest/.env`.
+`http://127.0.0.1:8000/docs` for the API documentation. Voice cloning is outside
+the current MVP scope; leave `TTS_API_KEY` empty. Never commit
+`app_latest/.env`.
 
 ---
 

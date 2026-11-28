@@ -129,3 +129,21 @@ class ApiStatus(BaseModel):
     status: str
     deepseek_configured: bool
     database_path: str
+
+
+class CompanionMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class CompanionChatRequest(BaseModel):
+    digital_human_name: str = Field(default="小伴", min_length=1, max_length=30)
+    persona: str = Field(default="温和、耐心的家庭陪伴者", min_length=1, max_length=200)
+    user_input: str = Field(..., min_length=1, max_length=2000)
+    history: List[CompanionMessage] = Field(default_factory=list, max_length=12)
+
+
+class CompanionChatResponse(BaseModel):
+    reply: str
+    digital_human_name: str
+    disclaimer: str

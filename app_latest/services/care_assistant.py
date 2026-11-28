@@ -7,6 +7,8 @@ from schemas.care import (
     CareRecordDraft,
     CareRecordDraftRequest,
     Citation,
+    CompanionChatRequest,
+    CompanionChatResponse,
     KnowledgeAnswerResponse,
     KnowledgeQuestionRequest,
     SummaryRequest,
@@ -69,6 +71,25 @@ class CareAssistantService:
         if not result.get("occurred_at"):
             result["occurred_at"] = reference_time
         return CareRecordDraft.model_validate(result)
+
+    async def companion_chat(self, request: CompanionChatRequest) -> CompanionChatResponse:
+        system_prompt = (
+            f"你叫{request.digital_human_name}，是{request.persona}。"
+            "你服务于阿尔茨海默病家庭照护场景，主要进行日常陪伴、情绪支持、"
+            "生活提醒和简单交流。回复应温和、自然、简洁，通常不超过120个汉字。"
+            "不得诊断疾病、不得开药、不得建议药物剂量，也不得声称自己是医生。"
+            "遇到跌倒、昏迷、呼吸困难、走失等紧急情况，应建议立即联系家属、医生或急救服务。"
+            "不得编造用户未提供的个人经历和健康事实。"
+        )
+        messages = [{"role": "system", "content": system_prompt}]
+        messages.extend(message.model_dump() for message in request.history[-12:])
+        messages.append({"role": "user", "content": request.user_input})
+        reply = await self.llm.complete(messages, temperature=0.6, max_tokens=500)
+        return CompanionChatResponse(
+            reply=reply,
+            digital_human_name=request.digital_human_name,
+            disclaimer=DISCLAIMER,
+        )
 
     async def generate_summary(self, request: SummaryRequest) -> SummaryResponse:
         end_at = request.end_at or datetime.now().astimezone()

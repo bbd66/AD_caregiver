@@ -36,8 +36,19 @@
     .item small { color:#60758a; }
     .task { display:grid; grid-template-columns:1fr 130px 150px; gap:10px; align-items:center; }
     .source { border-left:4px solid var(--blue); padding:10px 14px; margin:10px 0; background:var(--pale); }
+    .companion-layout { display:grid; grid-template-columns:280px 1fr; gap:18px; }
+    .avatar-card { text-align:center; }
+    .avatar { width:150px; height:150px; margin:4px auto 18px; border-radius:50%; display:grid; place-items:center; font-size:70px; background:linear-gradient(145deg,#dcecff,#99bfe8); border:7px solid white; box-shadow:0 8px 28px rgba(23,50,77,.2); }
+    .chat-box { height:390px; overflow:auto; padding:12px; border:1px solid var(--line); border-radius:12px; background:#f7faff; }
+    .bubble { max-width:82%; margin:10px 0; padding:11px 14px; border-radius:14px; line-height:1.6; white-space:pre-wrap; }
+    .bubble.user { margin-left:auto; color:white; background:var(--blue); border-bottom-right-radius:4px; }
+    .bubble.assistant { background:white; border:1px solid var(--line); border-bottom-left-radius:4px; }
+    .chat-compose { display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:12px; align-items:end; }
+    .chat-compose textarea { min-height:78px; }
+    .inline-check { display:flex; align-items:center; gap:8px; font-weight:400; }
+    .inline-check input { width:auto; }
     pre { white-space:pre-wrap; word-break:break-word; background:#f7f9fb; padding:14px; border-radius:9px; line-height:1.65; }
-    @media(max-width:800px){ .grid{grid-template-columns:1fr}.task{grid-template-columns:1fr} }
+    @media(max-width:800px){ .grid,.companion-layout{grid-template-columns:1fr}.task{grid-template-columns:1fr}.chat-compose{grid-template-columns:1fr} }
   </style>
 </head>
 <body>
@@ -50,6 +61,7 @@
     <button data-panel="tasks">待办协同</button>
     <button data-panel="summary">交接摘要</button>
     <button data-panel="knowledge">资料问答</button>
+    <button data-panel="companion">数字人陪伴</button>
   </nav>
   <main>
     <div id="apiStatus" class="status">正在检查服务配置……</div>
@@ -114,9 +126,46 @@
         </div>
       </div>
     </section>
+
+    <section id="companion" class="panel">
+      <div class="companion-layout">
+        <div class="card avatar-card">
+          <div class="avatar" aria-label="数字人头像">👩‍🦳</div>
+          <h2 id="companionTitle">小伴</h2>
+          <p>日常陪伴与照护沟通助手</p>
+          <label>数字人名称</label><input id="companionName" value="小伴" maxlength="30">
+          <label>陪伴角色</label>
+          <select id="companionPersona">
+            <option>温和、耐心的家庭陪伴者</option>
+            <option>简洁可靠的生活提醒助手</option>
+            <option>善于倾听的情绪支持伙伴</option>
+          </select>
+          <label class="inline-check"><input id="autoSpeak" type="checkbox" checked> 自动朗读回复</label>
+          <div class="notice">数字人只提供陪伴、提醒和信息整理，不提供诊断、处方或药量建议。</div>
+        </div>
+        <div class="card">
+          <h2>数字人聊天</h2>
+          <div id="chatBox" class="chat-box" aria-live="polite">
+            <div class="bubble assistant">你好，我是小伴。今天想聊点什么，或者需要我帮你记住什么事情吗？</div>
+          </div>
+          <div class="chat-compose">
+            <textarea id="chatInput" placeholder="输入消息，例如：今天有点累，陪我聊一会儿。"></textarea>
+            <div class="actions">
+              <button id="chatVoiceBtn" class="secondary">语音输入</button>
+              <button id="chatSendBtn" class="primary">发送</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="repeatReplyBtn" class="secondary">朗读上一条回复</button>
+            <button id="clearChatBtn" class="secondary">清空对话</button>
+          </div>
+          <p id="chatError" class="error"></p>
+        </div>
+      </div>
+    </section>
   </main>
   <script>
-    const API='/api/v1/care'; let draft=null;
+    const API='/api/v1/care'; let draft=null; let chatHistory=[]; let lastReply='';
     const $=id=>document.getElementById(id);
     async function request(path, options={}){
       const res=await fetch(API+path,{headers:{'Content-Type':'application/json',...(options.headers||{})},...options});
@@ -137,7 +186,15 @@
     $('sourceBtn').onclick=async()=>{const b=$('sourceBtn');setBusy(b,true);try{await request('/sources',{method:'POST',body:JSON.stringify({user_id:1,title:$('sourceTitle').value,source_ref:$('sourceRef').value,content:$('sourceContent').value})});$('sourceTitle').value='';$('sourceContent').value='';loadSources()}catch(e){alert(e.message)}finally{setBusy(b,false)}};
     async function loadSources(){const list=await request('/sources?user_id=1');$('sourcesList').innerHTML=list.map(s=>`<div class="source"><strong>${s.title}</strong><br><small>${s.source_ref}</small></div>`).join('')}
     $('askBtn').onclick=async()=>{const b=$('askBtn');$('askError').textContent='';setBusy(b,true);try{const r=await request('/ask',{method:'POST',body:JSON.stringify({user_id:1,question:$('question').value})});$('answer').textContent=r.answer+'\n\n'+r.disclaimer;$('citations').innerHTML=r.citations.map(c=>`<div class="source"><strong>[${c.marker}] ${c.title}</strong><br><small>${c.source_ref}</small><p>${c.excerpt}</p></div>`).join('');}catch(e){$('askError').textContent=e.message}finally{setBusy(b,false)}};
-    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){const rec=new SpeechRecognition();rec.lang='zh-CN';rec.interimResults=false;rec.onresult=e=>{$('rawText').value+=( $('rawText').value?' ':'')+e.results[0][0].transcript};rec.onerror=e=>{$('recordError').textContent='语音识别失败：'+e.error};$('voiceBtn').onclick=()=>rec.start()}else{$('voiceBtn').disabled=true;$('voiceBtn').textContent='浏览器不支持语音输入'}
+    function addBubble(role,text){const div=document.createElement('div');div.className='bubble '+role;div.textContent=text;$('chatBox').appendChild(div);$('chatBox').scrollTop=$('chatBox').scrollHeight}
+    function speak(text){if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='zh-CN';utterance.rate=.95;window.speechSynthesis.speak(utterance)}
+    async function sendChat(){const input=$('chatInput').value.trim();if(!input)return;const b=$('chatSendBtn');$('chatError').textContent='';addBubble('user',input);$('chatInput').value='';setBusy(b,true);try{const payload={digital_human_name:$('companionName').value.trim()||'小伴',persona:$('companionPersona').value,user_input:input,history:chatHistory.slice(-12)};const r=await request('/companion/chat',{method:'POST',body:JSON.stringify(payload)});addBubble('assistant',r.reply);chatHistory.push({role:'user',content:input},{role:'assistant',content:r.reply});chatHistory=chatHistory.slice(-12);lastReply=r.reply;if($('autoSpeak').checked)speak(r.reply)}catch(e){$('chatError').textContent=e.message;addBubble('assistant','抱歉，我暂时无法回复，请稍后再试。')}finally{setBusy(b,false)}}
+    $('chatSendBtn').onclick=sendChat;
+    $('chatInput').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}};
+    $('companionName').oninput=()=>{$('companionTitle').textContent=$('companionName').value.trim()||'小伴'};
+    $('repeatReplyBtn').onclick=()=>{if(lastReply)speak(lastReply)};
+    $('clearChatBtn').onclick=()=>{chatHistory=[];lastReply='';$('chatBox').innerHTML='<div class="bubble assistant">对话已经清空。你好，我是小伴，需要我陪你聊聊吗？</div>';window.speechSynthesis?.cancel()};
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){const rec=new SpeechRecognition();rec.lang='zh-CN';rec.interimResults=false;rec.onresult=e=>{$('rawText').value+=( $('rawText').value?' ':'')+e.results[0][0].transcript};rec.onerror=e=>{$('recordError').textContent='语音识别失败：'+e.error};$('voiceBtn').onclick=()=>rec.start();const chatRec=new SpeechRecognition();chatRec.lang='zh-CN';chatRec.interimResults=false;chatRec.onresult=e=>{$('chatInput').value=e.results[0][0].transcript};chatRec.onerror=e=>{$('chatError').textContent='语音识别失败：'+e.error};$('chatVoiceBtn').onclick=()=>chatRec.start()}else{$('voiceBtn').disabled=true;$('voiceBtn').textContent='浏览器不支持语音输入';$('chatVoiceBtn').disabled=true;$('chatVoiceBtn').textContent='浏览器不支持语音输入'}
     status();loadRecords();
   </script>
 </body>

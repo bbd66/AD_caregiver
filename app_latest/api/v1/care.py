@@ -14,6 +14,8 @@ from schemas.care import (
     CareRecordResponse,
     CareTaskResponse,
     CareTaskUpdate,
+    CompanionChatRequest,
+    CompanionChatResponse,
     KnowledgeAnswerResponse,
     KnowledgeQuestionRequest,
     KnowledgeSourceCreate,
@@ -53,6 +55,14 @@ async def care_status():
         "deepseek_configured": configured,
         "database_path": str(care_store.database_path),
     }
+
+
+@router.post("/companion/chat", response_model=CompanionChatResponse)
+async def companion_chat(request: CompanionChatRequest):
+    try:
+        return await care_assistant_service.companion_chat(request)
+    except Exception as exc:
+        raise _upstream_error(exc) from exc
 
 
 @router.post("/records/draft", response_model=CareRecordDraft)
